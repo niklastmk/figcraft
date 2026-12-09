@@ -245,6 +245,10 @@ impl eframe::App for App {
 }
 
 /// The Windows taskbar identity of the Nightly: distinct from stable's, so both can be open.
+/// This is Smilestone Games' fork (image cache, team section): it never updates itself to an
+/// official release, which would replace it; the team hands out its new builds.
+const SMILESTONE_FORK: bool = true;
+
 const NIGHTLY_WINDOW_ID: &str = "ai.storyteller.figcraft.nightly-v1";
 
 /// The window and Wayland/X11 app id: the Nightly's own, so its window is not the stable app's.
@@ -517,8 +521,9 @@ fn main() -> eframe::Result {
     if session.docs.is_empty() && opens_new_file(first_run, port.is_some()) && !offered && session.restore.joining().next().is_none() {
         let _ = session.execute("file.new", &json!({}));
     }
-    if nightly {
-        // The Launcher keeps the Nightly on the version it installed.
+    if nightly || SMILESTONE_FORK {
+        // The Launcher keeps the Nightly on the version it installed. The Smilestone fork's builds
+        // come from the team: an official release would replace this app (and its team section).
         fig.disable_updates();
     } else {
         fig.set_startup_update_check(true);
