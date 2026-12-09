@@ -373,9 +373,9 @@ assets keep their own open licenses; each one is listed with its author, source 
 [ATTRIBUTION.md](ATTRIBUTION.md).
 
 The ArtCraft name, wordmark and logos are trademarks of the ArtCraft Team and are not covered by
-this license. This is a modified version of FigCraft (a fork with an image cache for live
-sessions), so the ArtCraft brand files (`docs/brand/` upstream) have been removed from it, as the
-upstream README requires of forks and modified versions.
+this license. This is a modified version of FigCraft (Smilestone Games' fork: an image cache for
+live sessions and a team section in Home), so the ArtCraft brand files (`docs/brand/` upstream)
+have been removed from it, as the upstream README requires of forks and modified versions.
 
 <p align="center">
   <sub>FigCraft is made by the <a href="https://getartcraft.com/">ArtCraft</a> team and community.</sub>
