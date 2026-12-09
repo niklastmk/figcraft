@@ -130,7 +130,10 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, main: Rect, t: &Tokens) {
             for f in &files {
                 row(app, ui, t, f, busy);
             }
-            if let Some(team) = &team {
+            // A server with a team directory shows its files in the team section instead.
+            if let Some(team) = &team
+                && !crate::home::team::ready(app)
+            {
                 team_section(app, ui, t, team);
             }
         });

@@ -18,6 +18,7 @@ use crate::widgets;
 pub mod home_recents;
 pub mod online;
 pub mod server_files;
+pub mod team;
 
 /// The section the home screen shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -26,6 +27,8 @@ pub enum Section {
     Recents,
     Online,
     Templates,
+    /// The team's projects on the server in Preferences ([`team`]).
+    Team,
 }
 
 impl Section {
@@ -42,11 +45,12 @@ impl Section {
             Section::Recents => "recents",
             Section::Online => "online",
             Section::Templates => "templates",
+            Section::Team => "team",
         }
     }
 
     pub fn parse(id: &str) -> Option<Section> {
-        Section::ALL.into_iter().map(|(section, ..)| section).find(|section| section.id() == id)
+        Section::ALL.into_iter().map(|(section, ..)| section).chain([Section::Team]).find(|section| section.id() == id)
     }
 }
 
@@ -171,6 +175,12 @@ pub fn show(app: &mut FigApp, ui: &mut Ui) {
             opened_join(app);
             return;
         }
+        if app.ui.home_view.file_query.trim().is_empty() && app.ui.home_view.section == Section::Team {
+            let area = main.shrink2(vec2(40.0, 24.0));
+            team::section(app, ui, area, &t);
+            opened_join(app);
+            return;
+        }
         ui.scope_builder(egui::UiBuilder::new().max_rect(main), |ui| {
             egui::ScrollArea::vertical().id_salt("home").auto_shrink([false, false]).show(ui, |ui| {
                 egui::Frame::NONE.inner_margin(egui::Margin::symmetric(40, 24)).show(ui, |ui| {
@@ -253,6 +263,7 @@ fn sidebar(app: &mut FigApp, ui: &mut Ui, t: &Tokens, left: Rect) {
         }
         y += 34.0;
     }
+    y = team::sidebar(app, ui, t, left, y, left.max.y - 44.0);
     let pref_y = (left.max.y - 44.0).max(y + 12.0);
     if pref_y > y + 12.0 {
         ui.painter().line_segment([pos2(left.min.x + 12.0, pref_y - 6.0), pos2(left.max.x - 12.0, pref_y - 6.0)], Stroke::new(1.0, t.border));

@@ -740,6 +740,9 @@ impl Services for Desktop {
     fn open_url(&mut self, url: &str) {
         let _ = webbrowser::open(url);
     }
+    fn http(&mut self, req: figcraft_ui_egui::HttpRequest) -> Option<figcraft_ui_egui::HttpFuture> {
+        Some(crate::team_http::request(req))
+    }
     fn open_in_photocraft(&mut self, path: &Path) -> bool {
         let Some(mut command) = photocraft_command(path) else { return false };
         match command.spawn() {

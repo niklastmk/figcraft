@@ -101,9 +101,12 @@ pub fn start() {
                     session.live.install(Box::new(figcraft_collab_net::NetLink::new(std::sync::Arc::new(move || ctx.request_repaint()))));
                     let mut fig = FigApp::new(session, Box::new(WebServices { reduce_motion, ctx: cc.egui_ctx.clone(), host: app_bridge.clone() }));
                     fig.note_recovered(recovered);
-                    // A workspace opens on its files: Home ▸ Online lists the team's.
+                    // A workspace opens on its files: Home ▸ Online lists the team's, or the team section
+                    // once the server's team directory answers (`#project=<slug>` and `#archive` in
+                    // the address open that place in it).
                     if workspace.is_some() {
                         fig.ui.home_view.section = figcraft_ui_egui::home::Section::Online;
+                        fig.ui.team.start_at(&team_place().unwrap_or_default());
                     }
                     if let Err(e) = crate::pasted::install(cc.egui_ctx.clone()) {
                         log::error!("couldn't listen for pasted images: {e:?}");
@@ -232,6 +235,51 @@ async fn fetch_bytes(href: String, name: String) -> Result<Vec<u8>, String> {
     let body = js_sys::Uint8Array::new(&JsFuture::from(response.array_buffer().map_err(js)?).await.map_err(js)?);
     figcraft_ui_egui::browser_can_read(&name, f64::from(body.length()))?;
     Ok(body.to_vec())
+}
+
+/// The team section's place in the page's address (`#team`, `#archive`, `#project=<slug>`),
+/// taken out of the address so a reload doesn't go there again.
+fn team_place() -> Option<String> {
+    let window = web_sys::window()?;
+    let hash = window.location().hash().ok()?;
+    let place = hash.strip_prefix('#')?;
+    let place = match place {
+        "team" | "archive" => place.to_string(),
+        _ => {
+            let slug = place.strip_prefix("project=")?;
+            let slug = js_sys::decode_uri_component(slug).ok().and_then(|s| s.as_string()).unwrap_or_else(|| slug.to_string());
+            format!("project={slug}")
+        }
+    };
+    let location = window.location();
+    let clean = format!("{}{}", location.pathname().unwrap_or_default(), location.search().unwrap_or_default());
+    if let Ok(history) = window.history() {
+        let _ = history.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&clean));
+    }
+    Some(place)
+}
+
+/// A request to the team directory on this page's own site ([`Services::http`]): its cookies go
+/// along, as they do for the page.
+async fn fetch_team(req: figcraft_ui_egui::HttpRequest) -> Result<figcraft_ui_egui::HttpReply, String> {
+    use wasm_bindgen_futures::JsFuture;
+    let js = |e: wasm_bindgen::JsValue| e.as_string().unwrap_or_else(|| format!("{e:?}"));
+    let window = web_sys::window().ok_or_else(|| "no window".to_string())?;
+    let init = web_sys::RequestInit::new();
+    init.set_method(req.method);
+    init.set_mode(web_sys::RequestMode::SameOrigin);
+    init.set_credentials(web_sys::RequestCredentials::SameOrigin);
+    let headers = web_sys::Headers::new().map_err(js)?;
+    headers.set("X-Board", "1").map_err(js)?;
+    if let Some(body) = &req.body {
+        headers.set("Content-Type", "application/json").map_err(js)?;
+        init.set_body(&wasm_bindgen::JsValue::from_str(body));
+    }
+    init.set_headers(&headers);
+    let response: web_sys::Response = JsFuture::from(window.fetch_with_str_and_init(&req.url, &init)).await.map_err(js)?.dyn_into().map_err(js)?;
+    let status = response.status();
+    let body = js_sys::Uint8Array::new(&JsFuture::from(response.array_buffer().map_err(js)?).await.map_err(js)?).to_vec();
+    Ok(figcraft_ui_egui::HttpReply { status, body })
 }
 
 /// The page's local storage (`None` where the browser keeps none, e.g. storage turned off).
@@ -401,6 +449,9 @@ impl Services for WebServices {
         let Some(clipboard) = clipboard else { return Box::pin(std::future::ready(Err(()))) };
         let read = clipboard.read_text();
         Box::pin(async move { wasm_bindgen_futures::JsFuture::from(read).await.map(|t| t.as_string()).map_err(|_| ()) })
+    }
+    fn http(&mut self, req: figcraft_ui_egui::HttpRequest) -> Option<figcraft_ui_egui::HttpFuture> {
+        Some(Box::pin(fetch_team(req)))
     }
     fn open_url(&mut self, url: &str) {
         let Some(window) = web_sys::window() else { return };

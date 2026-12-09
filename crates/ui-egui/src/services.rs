@@ -75,6 +75,10 @@ pub trait Services {
         None
     }
     fn open_url(&mut self, _url: &str) {}
+    /// Send `req` to the team directory (Home ▸ team section); `None` where the app can't.
+    fn http(&mut self, _req: HttpRequest) -> Option<HttpFuture> {
+        None
+    }
     /// Open `url` in place of the app where the platform has a place for it (a browser's own tab:
     /// the prototype is left); elsewhere as [`open_url`](Self::open_url) does.
     fn open_url_here(&mut self, url: &str) {
@@ -155,6 +159,27 @@ pub type ContentsFuture = Pin<Box<dyn Future<Output = Option<Result<(String, Vec
 /// A dropped file's contents, read once they arrive (`Err`: what to tell the user when they
 /// couldn't be read).
 pub type ReadFuture = Pin<Box<dyn Future<Output = Result<Vec<u8>, String>>>>;
+
+/// A request to the team directory beside the server in Preferences (`<server>/board/…`, the
+/// gateway in front of `figcraft-server`): JSON both ways ([`Services::http`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HttpRequest {
+    /// "GET" or "POST".
+    pub method: &'static str,
+    pub url: String,
+    /// A POST's JSON body.
+    pub body: Option<String>,
+}
+
+/// What a team directory answered: its status and body.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HttpReply {
+    pub status: u16,
+    pub body: Vec<u8>,
+}
+
+/// A [`HttpRequest`] on its way (`Err`: it didn't reach the server, or no answer came).
+pub type HttpFuture = Pin<Box<dyn Future<Output = Result<HttpReply, String>>>>;
 
 pub(crate) type PickFuture = Pin<Box<dyn Future<Output = Option<Picked>>>>;
 

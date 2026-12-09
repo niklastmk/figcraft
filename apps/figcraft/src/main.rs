@@ -45,6 +45,7 @@ mod profile_root;
 mod recovery;
 mod services;
 mod startup;
+mod team_http;
 mod user_name;
 mod window_frame;
 #[cfg(target_os = "linux")]
