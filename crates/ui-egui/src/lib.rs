@@ -541,8 +541,8 @@ pub(crate) use clock::repaint_in;
 pub use clock::{AUTO_SAVE_SECS, AUTOSAVE_SECS, FrameClock, ToastClock};
 pub(crate) use open::{drop_overlay, dropped_bytes, is_document, opens};
 pub use services::{
-    ContentsFuture, Delivery, DialogFuture, MAX_CLIPBOARD_PNG_BYTES, NoServices, ReadFuture, Services, TextFuture, browser_can_read, browser_stopped,
-    egui_copy_png, egui_copy_text, save_forgotten_on_open, save_unconfirmed, unreadable,
+    ContentsFuture, Delivery, DialogFuture, HttpFuture, HttpReply, HttpRequest, MAX_CLIPBOARD_PNG_BYTES, NoServices, ReadFuture, Services,
+    TextFuture, browser_can_read, browser_stopped, egui_copy_png, egui_copy_text, save_forgotten_on_open, save_unconfirmed, unreadable,
 };
 use services::{DialogDone, PickFuture, Picked, RepaintWaker};
 pub use state::{
@@ -841,6 +841,8 @@ pub struct UiState {
     pub live: live::LiveUi,
     /// Home ▸ Online.
     pub online: online::OnlineUi,
+    /// Home ▸ the team's projects ([`home::team`]).
+    pub team: home::team::TeamUi,
     /// The window was asked to close with unsaved changes: the question shows.
     pub confirm_close: bool,
     /// A tab was asked to close with unsaved changes: the question for it, then its save.
@@ -998,6 +1000,7 @@ impl Default for UiState {
             docked_plugins: Vec::new(),
             live: live::LiveUi::default(),
             online: online::OnlineUi::default(),
+            team: home::team::TeamUi::default(),
             confirm_close: false,
             close_tab: None,
             close_after_save_as: None,

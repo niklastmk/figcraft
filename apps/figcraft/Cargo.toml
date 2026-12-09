@@ -38,6 +38,8 @@ rfd = { workspace = true }
 arboard = { workspace = true, features = ["image-data", "wayland-data-control"] }
 webbrowser = { workspace = true }
 image = { workspace = true }
+# The team directory beside the server in Preferences (Home ▸ team section).
+ureq = { workspace = true }
 env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
 
 # The system's reduce-motion setting (UISettings.AnimationsEnabled), interface language
